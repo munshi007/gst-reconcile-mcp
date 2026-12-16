@@ -1,0 +1,81 @@
+# GST Reconcile: GSTR-2B vs Purchase Register (India) — MCP server
+
+Reconcile your purchase register against the **GSTR-2B JSON** from the GST portal, from inside Claude, ChatGPT or any MCP client. See which invoices match, which have amount differences, which are missing in GSTR-2B (supplier has not filed), and how much **input tax credit (ITC) is at risk**.
+
+> Helper for the taxpayer or their CA. Not tax or legal advice.
+
+## What it does
+
+| Tool | What you get |
+|---|---|
+| `reconcile_gstr2b` | Full reconciliation: matched, matched-with-difference, probable matches (invoice number written differently), supplier GSTIN mismatches, in books but not in GSTR-2B, in GSTR-2B but not in books, duplicates, reverse-charge items. Rupee differences and a reason for each. |
+| `itc_at_risk` | ITC in your books that GSTR-2B does not support, by supplier and by document, plus credit notes to reverse and ITC possibly unclaimed. |
+| `check_gstin` | Offline GSTIN format and checksum check (catches most typos), with state, PAN and entity type. |
+| `get_sample_data` | Fictional GSTR-2B JSON and purchase register CSV that exercise every case, so you can try it in 30 seconds. |
+
+## Try it
+
+Ask your assistant:
+
+1. "Get the sample data and run reconcile_gstr2b on it."
+2. Then with your own files: "Here is my GSTR-2B JSON and my purchase register for November. Reconcile them and tell me what ITC is at risk and what to chase suppliers for."
+
+## Inputs
+
+**GSTR-2B**: the JSON downloaded from the GST portal (Returns Dashboard → GSTR-2B → Download). Paste the contents. If the portal split a large return into several files, pass them as an array. Both the older (`items[]`) and the newer flat invoice layouts are read. Invoices (`b2b`, `b2ba`) and credit/debit notes (`cdnr`, `cdnra`) are reconciled. Imports (`impg`), ISD and e-commerce sections are counted and reported but not matched.
+
+**Purchase register**: CSV text or JSON rows. Needed: *Supplier GSTIN*, *Invoice No*, *Taxable Value* (or *Invoice Value*), and at least one of *IGST / CGST / SGST / Cess*. Optional: Supplier Name, Invoice Date (DD-MM-YYYY), Invoice Value, Document Type (Invoice / Credit Note / Debit Note), Reverse Charge (Y/N). Column names are matched loosely, and title lines above the header are skipped, so Tally / Zoho Books / Busy / Excel exports usually work unchanged. Rows that cannot be read are skipped and **reported**, never silently dropped.
+
+Options: `tolerance_rupees` (default 1, per field), `date_tolerance_days` (default 3), `max_rows` (rows listed per category, default 50), `include_matched`.
+
+## How matching works
+
+1. **Exact**: same supplier GSTIN + document type + invoice number after normalisation (case, separators and leading zeros ignored) within a compatible financial year. Amounts within tolerance → *matched*; otherwise → *matched with difference* with the fields that differ (taxable value, IGST/CGST/SGST/Cess, IGST-vs-CGST+SGST swap, date).
+2. **Probable**: same GSTIN, number written differently (`INV-0045` vs `INV/45/24-25`), or number differs but date and amounts agree, or GSTR-2B shows an amendment of the number in your books. Amounts must agree.
+3. **GSTIN mismatch**: same number and amounts under a different supplier GSTIN (typo, or same PAN registered in another state).
+4. **Leftovers**: books only → *in books, not in GSTR-2B*; GSTR-2B only → *in GSTR-2B, not in books*. Reverse-charge rows are listed separately.
+
+Credit notes only match credit notes. Extra rows with the same key are flagged as *possible duplicates*. Matching is deterministic and independent of row order. Date tolerance also works across a financial-year boundary (an invoice dated 31-Mar in the books and 01-Apr in GSTR-2B still pairs). A supplier-GSTIN pairing with a *different PAN* is accepted only when number, amounts and date all agree, and it is listed for review.
+
+## ITC at risk
+
+Per Section 16(2)(aa) CGST Act, ITC can be taken only on documents appearing in GSTR-2B. Counted as at risk: documents missing in GSTR-2B, duplicated entries, tax in the books higher than in GSTR-2B, and documents GSTR-2B marks as ITC not available (or rejected in IMS). Totals are shown per head (IGST/CGST/SGST/Cess) and per supplier.
+
+Uncertain pairings (a different supplier GSTIN, an invoice number that differs, or tax booked under IGST where GSTR-2B shows CGST+SGST) are listed under `needs_review_not_in_total` and are **not** counted in the total, so you decide. If the total tax agrees but the head differs, no ITC is lost, but the books or invoice need correcting.
+
+**Accounting-software tips**: Tally records purchase returns as "Debit Note" vouchers, while GSTR-2B shows them as the supplier's credit note; if you see credit notes unmatched, set those rows' Document Type to "Credit Note". Use a register for the same period as the GSTR-2B: invoices already claimed through earlier returns will otherwise show as "in books, not in GSTR-2B" (the tool warns when many rows are older than 3 months).
+
+## Privacy
+
+Everything is processed in memory for the single request. Nothing is stored, no request data is logged, and error messages never echo your data. There is no connection to the GST portal and no credential is ever requested.
+
+## Limits and honest caveats
+
+- Tested against the GSTR-2B structure published in GSTN-payload schemas and API samples, and against 12 publicly available sample files from open-source projects (none is a verified portal download; most are hand-written or simulated). Files in other layouts, such as GSTR-2A or GSTR-1 style field names, are rejected or warned about instead of being read as zero tax. If your file fails to read, the error says what is missing.
+- Amount tolerance applies per field; legitimate rounding on multi-line invoices may need a higher `tolerance_rupees`.
+- Input size is capped (about 8 MB per file, 50,000 register rows, 100,000 GSTR-2B documents). Split by month for very large businesses. A 50,000-row reconciliation takes about a second or less.
+- It does not decide ITC eligibility (blocked credits, partial reversals, time limits). That needs professional judgement.
+- `check_gstin` validates format and checksum only; it does not confirm that a GSTIN is registered or active.
+
+## Run locally
+
+```bash
+npm install
+npm test          # unit, end-to-end and randomised ground-truth tests
+npm run build && npm start   # serves POST /mcp and GET /health on $PORT (default 8080)
+```
+
+Connect an MCP client to `http://localhost:8080/mcp` (Streamable HTTP, stateless).
+
+## Deploy on MCPize
+
+```bash
+npm i -g mcpize && mcpize login
+mcpize doctor
+mcpize deploy
+mcpize publish
+```
+
+## License
+
+MIT
