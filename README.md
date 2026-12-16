@@ -45,7 +45,33 @@ Uncertain pairings (a different supplier GSTIN, an invoice number that differs, 
 
 **Accounting-software tips**: Tally records purchase returns as "Debit Note" vouchers, while GSTR-2B shows them as the supplier's credit note; if you see credit notes unmatched, set those rows' Document Type to "Credit Note". Use a register for the same period as the GSTR-2B: invoices already claimed through earlier returns will otherwise show as "in books, not in GSTR-2B" (the tool warns when many rows are older than 3 months).
 
+## Local mode (real files, nothing leaves your computer)
+
+The hosted server works on pasted text, which is awkward for a full year's GSTR-2B. The same tools also run **locally over stdio**, where you give file paths instead of pasting. There is no size limit beyond 150 MB per file, and your tax data is read from your own disk and never sent anywhere.
+
+```bash
+git clone https://github.com/munshi007/gst-reconcile-mcp.git
+cd gst-reconcile-mcp && npm ci && npm run build
+```
+
+Claude Desktop → Settings → Developer → Edit Config, add (use the real absolute path):
+
+```json
+{
+  "mcpServers": {
+    "gst-reconcile": {
+      "command": "node",
+      "args": ["/absolute/path/to/gst-reconcile-mcp/dist/stdio.js"]
+    }
+  }
+}
+```
+
+Then ask: "Reconcile `~/Documents/gstr2b_012026.json` against `~/Documents/purchases_jan.csv`." In this mode `reconcile_gstr2b` and `itc_at_risk` take `gstr2b_path` (one file, or several if the portal split it) and `purchase_register_path`. Only `.json`, `.csv`, `.tsv` and `.txt` files are read, and the tools are read-only: they never write, delete or upload anything. Excel (`.xlsx`) is not read yet; save the register as CSV first.
+
 ## Privacy
+
+This section covers the hosted server; in local mode nothing leaves your computer at all.
 
 Everything is processed in memory for the single request. Nothing is stored, no request data is logged, and error messages never echo your data. There is no connection to the GST portal and no credential is ever requested.
 
@@ -65,7 +91,7 @@ npm test          # unit, end-to-end and randomised ground-truth tests
 npm run build && npm start   # serves POST /mcp and GET /health on $PORT (default 8080)
 ```
 
-Connect an MCP client to `http://localhost:8080/mcp` (Streamable HTTP, stateless).
+Connect an MCP client to `http://localhost:8080/mcp` (Streamable HTTP, stateless). The local stdio build is `npm run start:local` (see Local mode).
 
 ## Deploy on MCPize
 

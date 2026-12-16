@@ -20,17 +20,20 @@ export interface ReconArgs {
   date_tolerance_days?: number;
   include_matched?: boolean;
   max_rows?: number;
+  /** Internal: input size cap in characters. Hosted default 8 MB; local file mode raises it. */
+  max_input_chars?: number;
 }
 
-function sizeGuard(name: string, v: unknown): void {
-  if (typeof v === "string" && v.length > MAX_INPUT_CHARS) {
-    throw new ParseError(`${name} is larger than ${MAX_INPUT_CHARS / 1_000_000} MB. Split it (for example by month) and run again.`);
+function sizeGuard(name: string, v: unknown, cap: number): void {
+  if (typeof v === "string" && v.length > cap) {
+    throw new ParseError(`${name} is larger than ${cap / 1_000_000} MB. Split it (for example by month) and run again.`);
   }
 }
 
 function prepare(args: ReconArgs): BuildInput {
-  sizeGuard("gstr2b", args.gstr2b);
-  sizeGuard("purchase_register", args.purchase_register);
+  const cap = args.max_input_chars ?? MAX_INPUT_CHARS;
+  sizeGuard("gstr2b", args.gstr2b, cap);
+  sizeGuard("purchase_register", args.purchase_register, cap);
 
   const tolRupees = args.tolerance_rupees ?? 1;
   if (!(tolRupees >= 0 && tolRupees <= 100)) throw new ParseError("tolerance_rupees must be between 0 and 100");
