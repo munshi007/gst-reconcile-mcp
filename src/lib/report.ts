@@ -43,7 +43,7 @@ export function fmtHeads(h: Heads) {
   return { igst: rupees(h.igst), cgst: rupees(h.cgst), sgst: rupees(h.sgst), cess: rupees(h.cess), total: rupees(totalOf(h)) };
 }
 
-function reasonText(r: Reason, days?: number): string {
+export function reasonText(r: Reason, days?: number): string {
   switch (r) {
     case "taxable_value": return "Taxable value differs";
     case "igst": return "IGST differs";

@@ -33,10 +33,10 @@ describe("HTTP server", () => {
     expect(await res.json()).toEqual({ status: "healthy" });
   });
 
-  it("lists exactly the four tools with read-only annotations and schemas", async () => {
+  it("lists exactly the five tools with read-only annotations and schemas", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["check_gstin", "get_sample_data", "itc_at_risk", "reconcile_gstr2b"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["check_gstin", "get_sample_data", "itc_at_risk", "reconcile_gstr2b", "supplier_followup"]);
     for (const t of tools) {
       expect(t.description && t.description.length).toBeGreaterThan(40);
       expect(t.annotations?.readOnlyHint).toBe(true);

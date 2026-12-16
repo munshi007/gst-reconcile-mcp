@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { readLocalFile, LOCAL_MAX_BYTES } from "./local-files.js";
-import { checkGstins, getSampleData, itcAtRisk, ParseError, reconcileGstr2b } from "./tools.js";
+import { checkGstins, getSampleData, itcAtRisk, supplierFollowup, ParseError, reconcileGstr2b } from "./tools.js";
 
 const VERSION = "1.0.0";
 
@@ -116,6 +116,28 @@ export function createMcpServer(opts: ServerOptions = {}): McpServer {
     async (args) => {
       try {
         const r = itcAtRisk(prep(args));
+        return ok(r, r.headline);
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    "supplier_followup",
+    {
+      title: "Supplier follow-up list and draft messages",
+      description:
+        "India GST: after reconciling, get one action list per supplier, ranked by ITC at risk, with a ready-to-copy message asking each supplier to file or correct their GSTR-1 (documents missing from GSTR-2B, tax higher in your books than in GSTR-2B, or ITC marked not available). Also lists what to fix in your own books first (GSTIN typos, duplicates, invoice-number formats). Nothing is sent; the messages are drafts. Same inputs as reconcile_gstr2b. Indicative output, not tax advice.",
+      inputSchema: {
+        ...inputs,
+        max_suppliers: z.number().int().min(1).max(200).optional().describe("Maximum suppliers to draft messages for (default 25, highest ITC at risk first)."),
+      },
+      annotations: { title: "Supplier follow-up list and draft messages", ...READ_ONLY },
+    },
+    async (args) => {
+      try {
+        const r = supplierFollowup({ ...(prep(args) as object), max_suppliers: (args as { max_suppliers?: number }).max_suppliers } as Parameters<typeof supplierFollowup>[0]);
         return ok(r, r.headline);
       } catch (e) {
         return fail(e);

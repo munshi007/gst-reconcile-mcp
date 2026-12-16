@@ -9,6 +9,7 @@ Reconcile your purchase register against the **GSTR-2B JSON** from the GST porta
 | Tool | What you get |
 |---|---|
 | `reconcile_gstr2b` | Full reconciliation: matched, matched-with-difference, probable matches (invoice number written differently), supplier GSTIN mismatches, in books but not in GSTR-2B, in GSTR-2B but not in books, duplicates, reverse-charge items. Rupee differences and a reason for each. |
+| `supplier_followup` | One action list per supplier, ranked by ITC at risk, with a ready-to-copy message asking them to file or correct their GSTR-1. Also lists what to fix in your own books first. Drafts only: nothing is sent. |
 | `itc_at_risk` | ITC in your books that GSTR-2B does not support, by supplier and by document, plus credit notes to reverse and ITC possibly unclaimed. |
 | `check_gstin` | Offline GSTIN format and checksum check (catches most typos), with state, PAN and entity type. |
 | `get_sample_data` | Fictional GSTR-2B JSON and purchase register CSV that exercise every case, so you can try it in 30 seconds. |
@@ -67,7 +68,7 @@ Claude Desktop → Settings → Developer → Edit Config, add (use the real abs
 }
 ```
 
-Then ask: "Reconcile `~/Documents/gstr2b_012026.json` against `~/Documents/purchases_jan.csv`." In this mode `reconcile_gstr2b` and `itc_at_risk` take `gstr2b_path` (one file, or several if the portal split it) and `purchase_register_path`. Only `.json`, `.csv`, `.tsv` and `.txt` files are read, and the tools are read-only: they never write, delete or upload anything. Excel (`.xlsx`) is not read yet; save the register as CSV first.
+Then ask: "Reconcile `~/Documents/gstr2b_012026.json` against `~/Documents/purchases_jan.csv`." In this mode `reconcile_gstr2b`, `itc_at_risk` and `supplier_followup` take `gstr2b_path` (one file, or several if the portal split it) and `purchase_register_path`. Only `.json`, `.csv`, `.tsv` and `.txt` files are read, and the tools are read-only: they never write, delete or upload anything. Excel (`.xlsx`) is not read yet; save the register as CSV first.
 
 ## Privacy
 

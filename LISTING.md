@@ -15,7 +15,7 @@ Every month accountants spend hours matching the purchase register with GSTR-2B 
 Paste your GSTR-2B JSON and your purchase register (CSV from Tally, Zoho Books, Busy or Excel) into Claude and ask for a reconciliation. You get matched invoices, amount differences with the reason, probable matches, GSTIN mismatches, duplicates and the ITC at risk by supplier, with a list of what to chase.
 Nothing is stored. No GST portal login or credentials needed. Indicative help for you or your CA, not tax advice.
 
-**Tools (4):** reconcile_gstr2b, itc_at_risk, check_gstin, get_sample_data
+**Tools (5):** reconcile_gstr2b, itc_at_risk, supplier_followup, check_gstin, get_sample_data
 
 **Pricing idea (set in the dashboard; unverified demand, adjust after feedback):**
 - Free: 50 calls/month (enough to try the sample and one real month)

@@ -121,7 +121,7 @@ describe("stdio entry point (compiled)", () => {
     const client = new Client({ name: "t", version: "1" });
     await client.connect(transport);
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(tools).toEqual(["check_gstin", "get_sample_data", "itc_at_risk", "reconcile_gstr2b"]);
+    expect(tools).toEqual(["check_gstin", "get_sample_data", "itc_at_risk", "reconcile_gstr2b", "supplier_followup"]);
     const r: any = await client.callTool({ name: "itc_at_risk", arguments: { gstr2b_path: gstr, purchase_register_path: books } });
     expect(text(r)).toContain("Rs 12,780.00");
     await client.close();

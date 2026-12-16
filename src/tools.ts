@@ -6,6 +6,7 @@ import { validateGstin, type GstinReport } from "./lib/gstin.js";
 import { computeItcReport } from "./lib/itc.js";
 import { ParseError } from "./lib/money.js";
 import { reconcile, type Options } from "./lib/reconcile.js";
+import { buildFollowup } from "./lib/followup.js";
 import { buildItcReport, buildReconciliation, DISCLAIMER, type BuildInput } from "./lib/report.js";
 import { sampleGstr2b, samplePurchaseRegisterCsv, SAMPLE_EXPECTED } from "./sample.js";
 
@@ -108,6 +109,11 @@ export function reconcileGstr2b(args: ReconArgs) {
 
 export function itcAtRisk(args: ReconArgs) {
   return buildItcReport(prepare(args));
+}
+
+export function supplierFollowup(args: ReconArgs & { max_suppliers?: number }) {
+  const n = Math.min(Math.max(Math.floor(args.max_suppliers ?? 25), 1), 200);
+  return buildFollowup(prepare(args), n);
 }
 
 export function checkGstins(input: string | string[]): { results: GstinReport[]; disclaimer: string } {
