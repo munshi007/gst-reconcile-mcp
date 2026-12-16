@@ -80,7 +80,7 @@ export function computeItcReport(res: ReconResult, o: Options): ItcReport {
       type: "missing_in_2b",
       books: b,
       atRisk: headsOf(b),
-      note: "Not in GSTR-2B. The supplier may not have filed GSTR-1/IFF yet. Check next month's GSTR-2B; ITC can be taken only once it appears (Sec 16(2)(aa)), within the Sec 16(4) time limit.",
+      note: "Not in GSTR-2B. The supplier may not have filed GSTR-1/IFF yet, or you may have left it Pending or Rejected in IMS (those do not flow into GSTR-2B). Check IMS and next month's GSTR-2B; ITC can be taken only once it appears (Sec 16(2)(aa)), within the Sec 16(4) time limit.",
     });
   }
   for (const b of res.duplicatesInBooks) {

@@ -1,6 +1,7 @@
 /** Pure tool functions: business logic only, no MCP dependency (easy to unit test). */
 
 import { parseBooks } from "./lib/books.js";
+import { parseDate } from "./lib/dates.js";
 import { parseGstr2b } from "./lib/gstr2b.js";
 import { validateGstin, type GstinReport } from "./lib/gstin.js";
 import { computeItcReport } from "./lib/itc.js";
@@ -23,6 +24,8 @@ export interface ReconArgs {
   max_rows?: number;
   /** Internal: input size cap in characters. Hosted default 8 MB; local file mode raises it. */
   max_input_chars?: number;
+  /** "Today" for deadline checks: DD-MM-YYYY or YYYY-MM-DD. Default: the current date. */
+  as_of?: string;
 }
 
 function sizeGuard(name: string, v: unknown, cap: number): void {
@@ -42,6 +45,13 @@ function prepare(args: ReconArgs): BuildInput {
   if (!(dateTol >= 0 && dateTol <= 365)) throw new ParseError("date_tolerance_days must be between 0 and 365");
   const o: Options = { tolerancePaise: Math.round(tolRupees * 100), dateToleranceDays: Math.round(dateTol) };
   const maxRows = Math.min(Math.max(Math.floor(args.max_rows ?? 50), 1), 500);
+
+  let asOf = new Date().toISOString().slice(0, 10);
+  if (args.as_of !== undefined) {
+    const p = parseDate(args.as_of);
+    if (!p) throw new ParseError("as_of must be a date such as 31-12-2026 or 2026-12-31");
+    asOf = p.iso;
+  }
 
   const b = parseBooks(args.purchase_register);
   const t = parseGstr2b(args.gstr2b);
@@ -100,6 +110,9 @@ function prepare(args: ReconArgs): BuildInput {
     skipped: { books: b.skippedRows, gstr2b: t.skippedRows },
     includeMatched: args.include_matched ?? false,
     maxRows,
+    booksDocs: b.docs,
+    gstr2bDocs: t.docs,
+    asOf,
   };
 }
 

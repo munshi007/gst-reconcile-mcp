@@ -4,6 +4,7 @@ import { rupees } from "./money.js";
 import { totalOf, type Heads, type ItcReport, type RiskItem } from "./itc.js";
 import type { Options, Pair, Reason, ReconResult } from "./reconcile.js";
 import { taxOf, type Doc } from "./types.js";
+import { buildItcBridge, buildTimeLimits } from "./watch.js";
 
 export const DISCLAIMER =
   "Indicative helper output for the taxpayer or their CA to review. Not tax or legal advice. " +
@@ -36,6 +37,7 @@ export function fmtDoc(d: Doc) {
     ...(d.rcm ? { reverse_charge: true } : {}),
     ...(d.itcavl ? { itc_available_per_2b: d.itcavl } : {}),
     ...(d.section ? { gstr2b_section: d.section } : {}),
+    ...(d.period ? { gstr2b_period: d.period } : {}),
   };
 }
 
@@ -132,6 +134,11 @@ export interface BuildInput {
   skipped: { books: number; gstr2b: number };
   includeMatched: boolean;
   maxRows: number;
+  /** all parsed documents, for date-based checks and the ITC bridge */
+  booksDocs: Doc[];
+  gstr2bDocs: Doc[];
+  /** the date "today" is taken to be, ISO YYYY-MM-DD */
+  asOf: string;
 }
 
 export function buildReconciliation(x: BuildInput) {
@@ -235,6 +242,8 @@ export function buildItcReport(x: BuildInput) {
       totals: fmtHeads(itc.unclaimedInBooks.totals),
       ...cap(itc.unclaimedInBooks.items, maxRows, fmtDoc),
     },
+    time_limits: buildTimeLimits(x),
+    itc_bridge: buildItcBridge(x),
     warnings: x.warnings,
     disclaimer: DISCLAIMER,
   };

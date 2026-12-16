@@ -46,6 +46,15 @@ Uncertain pairings (a different supplier GSTIN, an invoice number that differs, 
 
 **Accounting-software tips**: Tally records purchase returns as "Debit Note" vouchers, while GSTR-2B shows them as the supplier's credit note; if you see credit notes unmatched, set those rows' Document Type to "Credit Note". Use a register for the same period as the GSTR-2B: invoices already claimed through earlier returns will otherwise show as "in books, not in GSTR-2B" (the tool warns when many rows are older than 3 months).
 
+### Deadlines, payment reminder and bridge (in `itc_at_risk`)
+
+- **`time_limits.sec_16_4_deadline_watch`**: documents whose ITC is not yet claimable (missing in GSTR-2B, or not booked) and whose last date to take ITC (30 November after the end of the invoice's financial year, Sec 16(4); 30-11-2021 for FY 2017-18 to 2020-21) has passed or is within 90 days. Set `as_of` (DD-MM-YYYY) to check against another date; the default is today.
+- **`time_limits.rule_37_payment_check`**: invoices older than 180 days. Rule 37 requires ITC to be reversed if the supplier is unpaid after 180 days. Payment dates are not in your files, so this is a reminder to confirm payment, not a finding.
+- **`itc_bridge`**: plain arithmetic from ITC in the books to ITC available in GSTR-2B (what is at risk, what is in GSTR-2B but not booked, credit notes) with any unexplained remainder shown. It is not a GSTR-3B figure.
+- **Several months at once**: pass more than one GSTR-2B file (for example October and November) with the register. Documents are matched across all of them and each shows the period it appeared in, so an invoice the supplier filed late stops being reported as missing.
+
+The deadline and 180-day rules are from the CGST Act and Rules as understood in December 2026 and have not been checked by a CA. They are stated in the output so you can verify them.
+
 ## Local mode (real files, nothing leaves your computer)
 
 The hosted server works on pasted text, which is awkward for a full year's GSTR-2B. The same tools also run **locally over stdio**, where you give file paths instead of pasting. There is no size limit beyond 150 MB per file, and your tax data is read from your own disk and never sent anywhere.

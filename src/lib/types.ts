@@ -6,6 +6,8 @@ export interface Doc {
   /** Row number in the purchase register (1 = first data row) or a section reference for GSTR-2B */
   ref: string;
   section?: string;
+  /** GSTR-2B only: return period (MMYYYY) of the file this document came from */
+  period?: string;
   gstin: string;
   name?: string;
   docNo: string;

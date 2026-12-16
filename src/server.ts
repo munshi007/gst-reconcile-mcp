@@ -18,6 +18,7 @@ const reconInputs = {
   ),
   tolerance_rupees: z.number().min(0).max(100).optional().describe("Amount difference per field treated as a match, in rupees (default 1)."),
   date_tolerance_days: z.number().min(0).max(365).optional().describe("Invoice date difference in days treated as a match (default 3)."),
+  as_of: z.string().max(32).optional().describe("Date to treat as today for deadline checks (DD-MM-YYYY). Default: the current date."),
   max_rows: z.number().int().min(1).max(500).optional().describe("Maximum rows listed per category (default 50). Counts and totals always cover everything."),
 };
 

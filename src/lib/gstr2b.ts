@@ -140,6 +140,12 @@ export function parseGstr2b(input: unknown): Gstr2bParseResult {
     }
     if (typeof found.meta.rtnprd === "string") periods.add(found.meta.rtnprd);
     if (typeof found.meta.gstin === "string") recipients.add(normalizeGstin(found.meta.gstin));
+    // remember which file (return period) each supplier block came from
+    if (typeof found.meta.rtnprd === "string") {
+      for (const v of Object.values(found.docdata)) {
+        if (Array.isArray(v)) for (const e of v) if (isObj(e)) e.__period = found.meta.rtnprd;
+      }
+    }
     docdataParts.push(found.docdata);
     const m = found.meta;
     meta.recipientGstin ??= typeof m.gstin === "string" ? normalizeGstin(m.gstin) : undefined;
@@ -156,7 +162,7 @@ export function parseGstr2b(input: unknown): Gstr2bParseResult {
 
   const docs: Doc[] = [];
   const warnings: string[] = [...fileWarnings];
-  if (periods.size > 1) warnings.push(`The GSTR-2B files are for different return periods (${[...periods].join(", ")}). Combine only files of the same period.`);
+  if (periods.size > 1) warnings.push(`The GSTR-2B files cover different return periods (${[...periods].join(", ")}). Documents are matched across all of them and each one shows the period it appeared in; an invoice that first shows up in a later period was filed late by the supplier.`);
   if (recipients.size > 1) warnings.push(`The GSTR-2B files belong to different GSTINs (${[...recipients].join(", ")}).`);
   let skipped = 0;
   let counter = 0;
@@ -189,6 +195,7 @@ export function parseGstr2b(input: unknown): Gstr2bParseResult {
             src: "2b",
             ref: `${key}#${counter}`,
             section: key,
+            period: typeof s.__period === "string" ? s.__period : undefined,
             gstin: ctin,
             name: typeof s.trdnm === "string" ? s.trdnm : undefined,
             docNo: String(inv.inum ?? "").trim(),
@@ -238,6 +245,7 @@ export function parseGstr2b(input: unknown): Gstr2bParseResult {
             src: "2b",
             ref: `${key}#${counter}`,
             section: key,
+            period: typeof s.__period === "string" ? s.__period : undefined,
             gstin: ctin,
             name: typeof s.trdnm === "string" ? s.trdnm : undefined,
             docNo: String(nt.ntnum ?? "").trim(),
